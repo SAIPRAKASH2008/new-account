@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Wine Shop Accounts</title>
+  <style>
+    :root {
+      --bg: #f7f4ef; --card: #fff; --text: #211d1b; --muted: #736a64;
+      --burgundy: #7a1831; --burgundy-dark: #621329; --line: #ddd5cd;
+      --green: #16754a; --red: #b42318; --shadow: 0 8px 24px rgba(60, 40, 30, .08);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #171414; --card: #242020; --text: #f6f1ed; --muted: #bdb3ac; --line: #443b38; --shadow: none; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.4 Mukta, system-ui, sans-serif; color: var(--text); background: var(--bg); }
+    button, input, textarea { font: inherit; }
+    button, input { min-height: 44px; }
+    button { border: 0; cursor: pointer; }
+    [hidden] { display: none !important; }
+    .auth {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(320px, .92fr) 1.08fr;
+      padding: 0;
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .auth-brand {
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      min-height: 100vh;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      padding: clamp(30px, 5vw, 72px);
+      color: #fff;
+      background: linear-gradient(135deg, #45101f, #7a1831 48%, #a63850 82%, #58152c);
+      background-size: 220% 220%;
+      animation: auth-gradient 18s ease-in-out infinite alternate;
+    }
+    .auth-brand::before, .auth-brand::after {
+      position: absolute;
+      z-index: -1;
+      content: "";
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .auth-brand::before {
+      width: 390px; height: 390px; right: -155px; top: 16%;
+      background: rgba(255, 205, 179, .17);
+      filter: blur(2px);
+      animation: auth-float-one 12s ease-in-out infinite;
+    }
+    .auth-brand::after {
+      width: 300px; height: 300px; left: -130px; bottom: 4%;
+      background: rgba(255, 255, 255, .09);
+      filter: blur(1px);
+      animation: auth-float-two 15s ease-in-out infinite;
+    }
+    .auth-logo { display: inline-flex; align-items: center; gap: 12px; color: #fff; font-size: 18px; font-weight: 720; letter-spacing: -.025em; }
+    .auth-logo-mark {
+      display: grid; width: 40px; height: 40px; place-items: center;
+      border: 1px solid rgba(255,255,255,.32); border-radius: 13px;
+      background: rgba(255,255,255,.14); box-shadow: inset 0 1px rgba(255,255,255,.22);
+    }
+    .auth-brand-copy { max-width: 500px; margin: auto 0; padding: 72px 0; animation: auth-copy-in .8s ease both; }
+    .auth-brand-copy h1 { margin: 0 0 18px; color: #fff; font-size: clamp(38px, 5vw, 62px); line-height: 1.06; letter-spacing: -.055em; }
+    .auth-brand-copy p { max-width: 410px; margin: 0; color: rgba(255,255,255,.8); font-size: 17px; line-height: 1.7; }
+    .auth-brand-note { color: rgba(255,255,255,.7); font-size: 12px; }
+    .auth-shape { position: absolute; z-index: -1; border: 1px solid rgba(255,255,255,.2); border-radius: 28px; background: rgba(255,255,255,.06); }
+    .auth-shape-one { width: 96px; height: 96px; top: 17%; right: 16%; transform: rotate(22deg); animation: auth-float-one 10s ease-in-out infinite; }
+    .auth-shape-two { width: 54px; height: 54px; right: 26%; bottom: 24%; border-radius: 18px; transform: rotate(40deg); animation: auth-float-two 9s ease-in-out infinite; }
+    .auth-shape-three { width: 28px; height: 28px; top: 37%; right: 8%; border-radius: 50%; background: rgba(255,255,255,.16); animation: auth-float-one 8s ease-in-out infinite reverse; }
+    .auth-form-side { display: grid; place-items: center; padding: 48px clamp(22px, 7vw, 100px); }
+    .auth-card {
+      width: min(100%, 440px);
+      padding: 12px 0;
+      animation: auth-card-in .7s cubic-bezier(.2,.8,.2,1) both;
+    }
+    .auth-mobile-logo { display: none; }
+    .auth-eyebrow { margin: 0 0 10px; color: var(--burgundy); font-size: 12px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    .auth-card h2 { margin: 0; font-size: 34px; letter-spacing: -.045em; line-height: 1.18; }
+    .auth-intro { margin: 10px 0 30px; color: var(--muted); font-size: 15px; }
+    .auth-fields { display: grid; gap: 18px; }
+    .auth-field { position: relative; display: block; margin: 0; opacity: 0; animation: auth-field-in .48s ease forwards; }
+    .auth-field:nth-child(1) { animation-delay: .14s; }
+    .auth-field:nth-child(2) { animation-delay: .23s; }
+    .auth-field input {
+      width: 100%; height: 58px; padding: 21px 48px 8px 14px;
+      border: 1px solid var(--line); border-radius: 12px;
+      color: var(--text); background: var(--card);
+      transition: border-color .18s, box-shadow .18s;
+    }
+    .auth-field input:hover { border-color: var(--muted); }
+    .auth-field input:focus { border-color: var(--burgundy); outline: 0; box-shadow: 0 0 0 4px rgba(122,24,49,.15); }
+    .auth-field > span {
+      position: absolute; top: 18px; left: 14px; color: var(--muted);
+      font-size: 14px; pointer-events: none; transform-origin: left center;
+      transition: transform .18s ease, color .18s ease, top .18s ease;
+    }
+    .auth-field input:focus + span, .auth-field input:not(:placeholder-shown) + span {
+      top: 7px; color: var(--burgundy); transform: scale(.78);
+    }
+    .auth-password-toggle {
+      position: absolute; top: 8px; right: 8px; display: grid; width: 42px; height: 42px;
+      place-items: center; border: 0; border-radius: 9px; color: var(--muted); background: transparent;
+    }
+    .auth-password-toggle:hover { color: var(--burgundy); background: var(--bg); }
+    .auth-actions { display: grid; gap: 12px; margin-top: 20px; }
+    .auth-submit {
+      position: relative; display: flex; min-height: 50px; width: 100%; align-items: center; justify-content: center; gap: 9px;
+      overflow: hidden; border-radius: 12px; color: #fff; background: var(--burgundy);
+      box-shadow: 0 6px 16px rgba(98,19,41,.2); font-weight: 700;
+      transition: transform .16s, background .18s, box-shadow .18s;
+    }
+    .auth-submit:hover { transform: translateY(-2px); background: var(--burgundy-dark); box-shadow: 0 10px 20px rgba(98,19,41,.25); }
+    .auth-submit:active { transform: translateY(0) scale(.99); }
+    .auth-submit:disabled { cursor: wait; opacity: .9; }
+    .auth-spinner { display: none; width: 18px; height: 18px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: auth-spin .7s linear infinite; }
+    .auth-submit.loading .auth-spinner { display: inline-block; }
+    .auth-submit.loading .auth-button-label { visibility: hidden; }
+    .auth-inline-error { min-height: 20px; margin: 10px 0 0; color: var(--red); font-size: 13px; }
+    .auth-links { display: flex; justify-content: center; align-items: center; gap: 5px; margin-top: 20px; color: var(--muted); font-size: 13px; }
+    .auth-links button { min-height: 32px; padding: 4px 2px; color: var(--burgundy); background: transparent; font-size: 13px; font-weight: 700; }
+    .auth-links button:hover { text-decoration: underline; }
+    .auth-footer { margin-top: 32px; color: var(--muted); font-size: 12px; text-align: center; }
+    @keyframes auth-gradient { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+    @keyframes auth-float-one { 0%,100% { translate: 0 0; } 50% { translate: 12px -18px; } }
+    @keyframes auth-float-two { 0%,100% { translate: 0 0; } 50% { translate: -12px 16px; } }
+    @keyframes auth-card-in { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes auth-copy-in { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes auth-field-in { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes auth-spin { to { transform: rotate(360deg); } }
+    .app { max-width: 720px; margin: auto; min-height: 100vh; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .topbar h1 { font-size: 20px; margin: 0; }
+    .monthbar { display: flex; align-items: center; gap: 6px; }
+    .icon-button { min-width: 44px; width: 44px; height: 44px; padding: 0; border-radius: 10px; color: var(--text); background: var(--card); border: 1px solid var(--line); }
+    #monthPicker { width: 126px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); padding: 8px; }
+    .cash-card { margin: 14px 0; border-radius: 16px; padding: 16px; color: #fff; background: var(--burgundy); }
+    .cash-card strong { display: block; font-size: 30px; line-height: 1.15; }
+    .cash-card small { display: block; margin-top: 6px; opacity: .88; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+    .tab { min-height: 44px; border-radius: 10px; background: var(--card); color: var(--text); border: 1px solid var(--line); }
+    .tab.selected { background: var(--burgundy); color: #fff; border-color: var(--burgundy); }
+    .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; box-shadow: var(--shadow); }
+    label { display: grid; gap: 5px; margin-bottom: 12px; }
+    input, textarea { width: 100%; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--text); padding: 9px 11px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .expense-row { display: grid; grid-template-columns: 1fr 120px 44px; gap: 8px; align-items: end; margin-bottom: 8px; }
+    .expense-row label { margin: 0; }
+    .remove { height: 44px; border-radius: 9px; background: var(--bg); color: var(--red); border: 1px solid var(--line); }
+    .live { margin: 10px 0 14px; min-height: 44px; border-radius: 9px; background: var(--bg); padding: 10px; }
+    .live.negative { color: var(--red); }
+    .primary { min-height: 46px; width: 100%; border-radius: 10px; background: var(--burgundy); color: #fff; }
+    .primary:hover, .primary:focus { background: var(--burgundy-dark); }
+    .secondary { min-height: 44px; border-radius: 9px; background: var(--card); color: var(--text); border: 1px solid var(--line); padding: 8px 12px; }
+    .danger { min-height: 44px; width: 100%; margin-top: 8px; border-radius: 9px; background: transparent; color: var(--red); border: 1px solid var(--red); }
+    .actions { display: grid; gap: 8px; }
+    .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    .summary { min-height: 88px; border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+    .summary span { display: block; color: var(--muted); font-size: 13px; }
+    .summary strong { display: block; margin-top: 5px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+    table { border-collapse: collapse; width: 100%; min-width: 620px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 9px 10px; text-align: right; white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--card); }
+    th { background: var(--bg); }
+    tr.clickable { cursor: pointer; }
+    .positive { color: var(--green); } .negative-text { color: var(--red); }
+    .export { margin-top: 12px; }
+    .preview { max-width: 100%; max-height: 260px; border-radius: 10px; border: 1px solid var(--line); margin: 10px 0; }
+    .status { min-height: 24px; color: var(--muted); margin: 8px 0; }
+    #photoTable input { min-width: 130px; min-height: 38px; }
+    .toast { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 20px); max-width: calc(100% - 32px); width: max-content; background: #2d2926; color: #fff; border-radius: 10px; padding: 11px 14px; opacity: 0; pointer-events: none; transition: .18s; z-index: 20; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .muted { color: var(--muted); }
+    @media (max-width: 760px) {
+      .auth { display: block; min-height: 100vh; overflow: auto; }
+      .auth-brand { display: none; }
+      .auth-form-side { min-height: 100vh; padding: 28px 22px; }
+      .auth-card { max-width: 440px; }
+      .auth-mobile-logo { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 38px; color: var(--text); font-size: 15px; font-weight: 720; }
+      .auth-mobile-logo .auth-logo-mark { color: var(--burgundy); border-color: var(--line); background: var(--card); }
+    }
+    @media (max-width: 520px) {
+      .app { padding-inline: 10px; }
+      .topbar { align-items: flex-start; }
+      .topbar h1 { max-width: 150px; }
+      .grid2 { grid-template-columns: 1fr; gap: 0; }
+      .expense-row { grid-template-columns: 1fr 92px 44px; }
+      .cards { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 380px) {
+      .auth-form-side { padding: 22px 16px; }
+      .auth-mobile-logo { margin-bottom: 30px; }
+      .auth-card h2 { font-size: 30px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      .auth-brand { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <section id="authView" class="auth">
+    <aside class="auth-brand" aria-label="Wine Shop Accounts">
+      <div class="auth-logo">
+        <span class="auth-logo-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2.8 14.2 9.8 21.2 12 14.2 14.2 12 21.2 9.8 14.2 2.8 12 9.8 9.8 12 2.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <circle cx="12" cy="12" r="2" fill="currentColor"/>
+          </svg>
+        </span>
+        <span>Wine Shop Accounts</span>
+      </div>
+      <div class="auth-brand-copy">
+        <h1>Your daily accounts, beautifully in order.</h1>
+        <p>Keep track of sales, expenses and cash with a clear view of your shop’s day-to-day.</p>
+      </div>
+      <span class="auth-brand-note">A clearer close to every business day.</span>
+      <span class="auth-shape auth-shape-one" aria-hidden="true"></span>
+      <span class="auth-shape auth-shape-two" aria-hidden="true"></span>
+      <span class="auth-shape auth-shape-three" aria-hidden="true"></span>
+    </aside>
+    <div class="auth-form-side">
+      <div class="auth-card">
+        <div class="auth-mobile-logo">
+          <span class="auth-logo-mark" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2.8 14.2 9.8 21.2 12 14.2 14.2 12 21.2 9.8 14.2 2.8 12 9.8 9.8 12 2.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              <circle cx="12" cy="12" r="2" fill="currentColor"/>
+            </svg>
+          </span>
+          <span>Wine Shop Accounts</span>
+        </div>
+        <p class="auth-eyebrow">Welcome back</p>
+        <h2 id="authTitle">Sign in to your account</h2>
+        <p class="auth-intro" id="authIntro">Enter your details to continue to your accounts.</p>
+        <form id="authForm">
+          <div class="auth-fields">
+            <label class="auth-field">
+              <input id="authUsername" placeholder=" " autocomplete="username" required maxlength="40" aria-label="Username">
+              <span>Username</span>
+            </label>
+            <label class="auth-field">
+              <input id="authPassword" type="password" placeholder=" " autocomplete="current-password" required minlength="4" aria-label="Password">
+              <span>Password</span>
+              <button class="auth-password-toggle" id="authPasswordToggle" type="button" aria-label="Show password" aria-pressed="false">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" stroke-width="1.7"/>
+                  <circle cx="12" cy="12" r="2.7" stroke="currentColor" stroke-width="1.7"/>
+                </svg>
+              </button>
+            </label>
+          </div>
+          <p class="auth-inline-error" id="authError" role="status" aria-live="polite"></p>
+          <div class="auth-actions">
+            <button class="auth-submit" id="authSubmit" type="submit">
+              <span class="auth-button-label" id="authButtonLabel">Sign in</span>
+              <span class="auth-spinner" aria-hidden="true"></span>
+            </button>
+          </div>
+        </form>
+        <div class="auth-links">
+          <span id="authPrompt">New to Wine Shop Accounts?</span>
+          <button id="authSwitch" type="button">Create account</button>
+        </div>
+        <div class="auth-footer">Your shop records are saved to this device.</div>
+      </div>
+    </div>
+  </section>
+
+  <main id="appView" class="app" hidden>
+    <header class="topbar">
+      <h1 id="shopTitle">Wine Shop Accounts</h1>
+      <div class="monthbar">
+        <button class="icon-button" id="prevMonth" aria-label="Previous month">&#8249;</button>
+        <input id="monthPicker" type="month" aria-label="Select month">
+        <button class="icon-button" id="nextMonth" aria-label="Next month">&#8250;</button>
+        <button class="icon-button" id="logout" aria-label="Logout" title="Logout">&#8617;</button>
+      </div>
+    </header>
+
+    <div class="cash-card">
+      <span>Cash remaining with me this month</span>
+      <strong id="cashRemaining">₹0</strong>
+      <small>Cash sale − expenses − cash deposited</small>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab selected" role="tab" data-tab="day" aria-selected="true">Day entry</button>
+      <button class="tab" role="tab" data-tab="month" aria-selected="false">Month</button>
+      <button class="tab" role="tab" data-tab="photo" aria-selected="false">Photo to Excel</button>
+    </nav>
+
+    <section class="panel" id="dayPanel">
+      <label>Date<input id="dayDate" type="date" required></label>
+      <div class="grid2">
+        <label>Total sale<input id="sale" type="number" inputmode="decimal" min="0" step="0.01"></label>
+        <label>PhonePe<input id="phonepe" type="number" inputmode="decimal" min="0" step="0.01"></label>
+      </div>
+      <div id="expenseRows"></div>
+      <button class="secondary" id="addExpense" type="button">+ Add expense</button>
+      <label style="margin-top:12px">Cash deposited in bank<input id="deposit" type="number" inputmode="decimal" min="0" step="0.01"></label>
+      <div class="live" id="liveLine"></div>
+      <div class="actions">
+        <button class="primary" id="saveDay">Save day</button>
+        <button class="danger" id="deleteDay" hidden>Delete day</button>
+      </div>
+    </section>
+
+    <section class="panel" id="monthPanel" hidden>
+      <div class="cards" id="summaryCards"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Sale</th><th>PhonePe</th><th>Expenses</th><th>Deposited</th><th>Cash left</th></tr></thead>
+          <tbody id="monthRows"></tbody>
+        </table>
+      </div>
+      <button class="primary export" id="downloadMonth">Download month as Excel</button>
+    </section>
+
+    <section class="panel" id="photoPanel" hidden>
+      <label>Choose or take a photo<input id="photoInput" type="file" accept="image/*" capture="environment"></label>
+      <img id="photoPreview" class="preview" alt="Selected photo preview" hidden>
+      <button class="primary" id="convertPhoto">Convert to table</button>
+      <div class="status" id="photoStatus"></div>
+      <div class="table-wrap" id="photoTableWrap" hidden>
+        <table id="photoTable"></table>
+      </div>
+      <button class="primary export" id="downloadPhoto" hidden>Download Excel</button>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script>
+    (() => {
+      "use strict";
+      const $ = id => document.getElementById(id);
+      const ACCOUNTS_KEY = "wine_shop_accounts.users";
+      const SESSION_KEY = "wine_shop_accounts.session";
+      let currentUser = null;
+      let days = {};
+      let selectedMonth = today().slice(0, 7);
+      let authMode = "login";
+      let deleteTimer = null;
+
+      function today() {
+        const d = new Date();
+        const offset = d.getTimezoneOffset();
+        return new Date(d.getTime() - offset * 60000).toISOString().slice(0, 10);
+      }
+      function getAccounts() { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "{}"); }
+      function saveAccounts(accounts) { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); }
+      function recordsKey() { return "wine_shop_accounts.records." + currentUser.id; }
+      function getRecords() { return JSON.parse(localStorage.getItem(recordsKey()) || "{}"); }
+      function saveRecords() { localStorage.setItem(recordsKey(), JSON.stringify(days)); }
+      function number(value) { const n = Number(value); return Number.isFinite(n) ? n : 0; }
+      function money(value) { return "₹" + number(value).toLocaleString("en-IN", { maximumFractionDigits: 2, minimumFractionDigits: 0 }); }
+      function toast(message) {
+        const el = $("toast"); el.textContent = message; el.classList.add("show");
+        clearTimeout(el._timer); el._timer = setTimeout(() => el.classList.remove("show"), 2600);
+      }
+      async function hashPassword(password) {
+        if (!window.crypto?.subtle) return "plain:" + password;
+        const bytes = new TextEncoder().encode(password);
+        const hash = await crypto.subtle.digest("SHA-256", bytes);
+        return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+      }
+
+      $("authSwitch").addEventListener("click", () => {
+        authMode = authMode === "login" ? "register" : "login";
+        $("authTitle").textContent = authMode === "login" ? "Sign in to your account" : "Create your account";
+        $("authIntro").textContent = authMode === "login"
+          ? "Enter your details to continue to your accounts."
+          : "Create an account to keep your shop records together.";
+        $("authButtonLabel").textContent = authMode === "login" ? "Sign in" : "Create account";
+        $("authSwitch").textContent = authMode === "login" ? "Create account" : "Back to login";
+        $("authPrompt").textContent = authMode === "login" ? "New to Wine Shop Accounts?" : "Already have an account?";
+        $("authPassword").autocomplete = authMode === "login" ? "current-password" : "new-password";
+        $("authError").textContent = "";
+      });
+      $("authPasswordToggle").addEventListener("click", () => {
+        const revealing = $("authPassword").type === "password";
+        $("authPassword").type = revealing ? "text" : "password";
+        $("authPasswordToggle").setAttribute("aria-label", revealing ? "Hide password" : "Show password");
+        $("authPasswordToggle").setAttribute("aria-pressed", String(revealing));
+        $("authPassword").focus();
+      });
+      $("authForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        const username = $("authUsername").value.trim();
+        const password = $("authPassword").value;
+        $("authError").textContent = "";
+        if (!username || password.length < 4) {
+          $("authError").textContent = "Enter a username and a password of at least 4 characters.";
+          return;
+        }
+        $("authSubmit").disabled = true;
+        $("authSubmit").classList.add("loading");
+        try {
+          const accounts = getAccounts();
+          const key = username.toLowerCase();
+          const passwordHash = await hashPassword(password);
+          if (authMode === "register") {
+            if (accounts[key]) {
+              $("authError").textContent = "That username already exists. Try signing in instead.";
+              return;
+            }
+            accounts[key] = { id: crypto?.randomUUID ? crypto.randomUUID() : Date.now().toString(36), username, passwordHash };
+            saveAccounts(accounts);
+          } else if (!accounts[key] || accounts[key].passwordHash !== passwordHash) {
+            $("authError").textContent = "Incorrect username or password.";
+            return;
+          }
+          currentUser = { id: accounts[key].id, username: accounts[key].username };
+          sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+          startApp();
+        } catch (error) {
+          $("authError").textContent = "Could not sign in. Please try again.";
+          console.error("Authentication failed", error);
+        } finally {
+          $("authSubmit").disabled = false;
+          $("authSubmit").classList.remove("loading");
+        }
+      });
+
+      function startApp() {
+        $("authView").hidden = true;
+        $("appView").hidden = false;
+        $("shopTitle").textContent = currentUser.username + " - Wine Shop";
+        $("authForm").reset();
+        $("authPassword").type = "password";
+        $("authPasswordToggle").setAttribute("aria-label", "Show password");
+        $("authPasswordToggle").setAttribute("aria-pressed", "false");
+        $("authError").textContent = "";
+        $("dayDate").value = today();
+        $("monthPicker").value = selectedMonth;
+        days = getRecords();
+        resetExpenseRows();
+        loadDay();
+        render();
+      }
+      $("logout").addEventListener("click", () => {
+        sessionStorage.removeItem(SESSION_KEY);
+        currentUser = null; days = {};
+        $("appView").hidden = true;
+        $("authView").hidden = false;
+        if (authMode !== "login") {
+          authMode = "login";
+          $("authTitle").textContent = "Sign in to your account";
+          $("authIntro").textContent = "Enter your details to continue to your accounts.";
+          $("authButtonLabel").textContent = "Sign in";
+          $("authSwitch").textContent = "Create account";
+          $("authPrompt").textContent = "New to Wine Shop Accounts?";
+          $("authPassword").autocomplete = "current-password";
+        }
+        $("authForm").reset();
+        $("authError").textContent = "";
+        $("authPassword").type = "password";
+        $("authPasswordToggle").setAttribute("aria-label", "Show password");
+        $("authPasswordToggle").setAttribute("aria-pressed", "false");
+      });
+
+      document.querySelectorAll(".tab").forEach(tab => tab.addEventListener("click", () => tabView(tab.dataset.tab)));
+      function tabView(name) {
+        document.querySelectorAll(".tab").forEach(tab => {
+          const selected = tab.dataset.tab === name;
+          tab.classList.toggle("selected", selected);
+          tab.setAttribute("aria-selected", String(selected));
+        });
+        $("dayPanel").hidden = name !== "day";
+        $("monthPanel").hidden = name !== "month";
+        $("photoPanel").hidden = name !== "photo";
+        if (name === "month") render();
+      }
+
+      $("prevMonth").addEventListener("click", () => shiftMonth(-1));
+      $("nextMonth").addEventListener("click", () => shiftMonth(1));
+      $("monthPicker").addEventListener("change", () => { selectedMonth = $("monthPicker").value || today().slice(0,7); render(); });
+      function shiftMonth(amount) {
+        const [year, month] = selectedMonth.split("-").map(Number);
+        const d = new Date(year, month - 1 + amount, 1);
+        selectedMonth = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+        $("monthPicker").value = selectedMonth;
+        render();
+      }
+
+      function resetExpenseRows() {
+        $("expenseRows").replaceChildren();
+        addExpenseRow("", "");
+      }
+      function addExpenseRow(name, amount) {
+        const row = document.createElement("div");
+        row.className = "expense-row";
+        const nameLabel = document.createElement("label");
+        nameLabel.textContent = "Expense";
+        const nameInput = document.createElement("input");
+        nameInput.type = "text"; nameInput.className = "expense-name"; nameInput.value = name;
+        nameLabel.appendChild(nameInput);
+        const amountLabel = document.createElement("label");
+        amountLabel.textContent = "Amount";
+        const amountInput = document.createElement("input");
+        amountInput.type = "number"; amountInput.inputMode = "decimal"; amountInput.min = "0"; amountInput.step = "0.01";
+        amountInput.className = "expense-amount"; amountInput.value = amount;
+        amountLabel.appendChild(amountInput);
+        const remove = document.createElement("button");
+        remove.type = "button"; remove.className = "remove"; remove.textContent = "×"; remove.setAttribute("aria-label", "Remove expense");
+        remove.addEventListener("click", () => { row.remove(); live(); });
+        row.append(nameLabel, amountLabel, remove);
+        $("expenseRows").appendChild(row);
+      }
+      $("addExpense").addEventListener("click", () => addExpenseRow("", ""));
+
+      function readForm() {
+        const expenses = [...document.querySelectorAll(".expense-row")].map(row => ({
+          n: row.querySelector(".expense-name").value.trim(),
+          a: number(row.querySelector(".expense-amount").value)
+        })).filter(item => item.n || item.a);
+        return {
+          date: $("dayDate").value,
+          sale: number($("sale").value),
+          pp: number($("phonepe").value),
+          dep: number($("deposit").value),
+          exp: expenses
+        };
+      }
+      function calc(record) {
+        const sale = number(record.sale), pp = number(record.pp), dep = number(record.dep);
+        const exp = (record.exp || []).reduce((sum, item) => sum + number(item.a), 0);
+        const cashSale = sale - pp;
+        return { sale, pp, dep, exp, cashSale, cashLeft: cashSale - exp - dep };
+      }
+      function live() {
+        const c = calc(readForm());
+        $("liveLine").classList.toggle("negative", c.cashLeft < 0);
+        $("liveLine").textContent = "Cash sale " + money(c.cashSale) + " · Expenses " + money(c.exp) + " · Cash left " + money(c.cashLeft);
+      }
+      ["sale","phonepe","deposit","dayDate"].forEach(id => $(id).addEventListener("input", live));
+      $("expenseRows").addEventListener("input", live);
+
+      function loadDay() {
+        const date = $("dayDate").value;
+        const record = days[date];
+        $("sale").value = record ? record.sale : "";
+        $("phonepe").value = record ? record.pp : "";
+        $("deposit").value = record ? record.dep : "";
+        resetExpenseRows();
+        if (record?.exp?.length) {
+          $("expenseRows").replaceChildren();
+          record.exp.forEach(item => addExpenseRow(item.n || "", item.a || ""));
+        }
+        $("deleteDay").hidden = !record;
+        $("deleteDay").textContent = "Delete day";
+        clearTimeout(deleteTimer);
+        live();
+      }
+      $("dayDate").addEventListener("change", loadDay);
+      $("saveDay").addEventListener("click", () => {
+        const record = readForm();
+        if (!record.date) { toast("Pick a date"); return; }
+        days[record.date] = record;
+        saveRecords();
+        selectedMonth = record.date.slice(0, 7);
+        $("monthPicker").value = selectedMonth;
+        $("deleteDay").hidden = false;
+        render();
+        toast("Day saved");
+      });
+      $("deleteDay").addEventListener("click", () => {
+        const date = $("dayDate").value;
+        if (!date || !days[date]) return;
+        if ($("deleteDay").textContent !== "Tap again to delete") {
+          $("deleteDay").textContent = "Tap again to delete";
+          clearTimeout(deleteTimer);
+          deleteTimer = setTimeout(() => { $("deleteDay").textContent = "Delete day"; }, 3000);
+          return;
+        }
+        delete days[date];
+        saveRecords();
+        clearTimeout(deleteTimer);
+        resetExpenseRows();
+        $("sale").value = $("phonepe").value = $("deposit").value = "";
+        $("deleteDay").hidden = true;
+        render(); live();
+        toast("Day deleted");
+      });
+
+      function monthRecords() {
+        return Object.values(days).filter(record => record.date.startsWith(selectedMonth)).sort((a,b) => a.date.localeCompare(b.date));
+      }
+      function totals(records) {
+        return records.reduce((t, record) => {
+          const c = calc(record);
+          t.sale += c.sale; t.pp += c.pp; t.exp += c.exp; t.dep += c.dep;
+          t.cashSale += c.cashSale; t.cashLeft += c.cashLeft;
+          return t;
+        }, { sale: 0, pp: 0, exp: 0, dep: 0, cashSale: 0, cashLeft: 0 });
+      }
+      function render() {
+        const records = monthRecords();
+        const t = totals(records);
+        $("cashRemaining").textContent = money(t.cashLeft);
+        $("cashRemaining").className = t.cashLeft < 0 ? "negative-text" : "positive";
+        const cards = [
+          ["Total sale", t.sale], ["PhonePe", t.pp], ["Cash sale", t.cashSale],
+          ["Expenses", t.exp], ["Deposited in bank", t.dep], ["Sale − expenses", t.sale - t.exp]
+        ];
+        $("summaryCards").replaceChildren();
+        cards.forEach(([label, value]) => {
+          const card = document.createElement("div"); card.className = "summary";
+          const span = document.createElement("span"); span.textContent = label;
+          const strong = document.createElement("strong"); strong.textContent = money(value);
+          card.append(span, strong); $("summaryCards").appendChild(card);
+        });
+        $("monthRows").replaceChildren();
+        if (!records.length) {
+          const row = document.createElement("tr");
+          const cell = document.createElement("td"); cell.colSpan = 6; cell.textContent = "No entries this month";
+          row.appendChild(cell); $("monthRows").appendChild(row);
+        } else {
+          records.forEach(record => {
+            const c = calc(record), row = document.createElement("tr"); row.className = "clickable";
+            row.append(...[record.date, c.sale, c.pp, c.exp, c.dep, c.cashLeft].map((value, i) => {
+              const cell = document.createElement("td");
+              cell.textContent = i === 0 ? value : money(value);
+              if (i === 5) cell.className = c.cashLeft < 0 ? "negative-text" : "positive";
+              return cell;
+            }));
+            row.addEventListener("click", () => {
+              $("dayDate").value = record.date; loadDay(); tabView("day");
+            });
+            $("monthRows").appendChild(row);
+          });
+          const totalRow = document.createElement("tr");
+          totalRow.append(...["TOTAL", t.sale, t.pp, t.exp, t.dep, t.cashLeft].map((value, i) => {
+            const cell = document.createElement("td"); cell.textContent = i === 0 ? value : money(value); return cell;
+          }));
+          $("monthRows").appendChild(totalRow);
+        }
+      }
+
+      function ensureXlsx() {
+        if (!window.XLSX) { toast("Download is not available here"); return false; }
+        return true;
+      }
+      $("downloadMonth").addEventListener("click", () => {
+        if (!ensureXlsx()) return;
+        const records = monthRecords();
+        if (!records.length) { toast("No entries this month"); return; }
+        const daily = [["Date","Total sale","PhonePe","Cash sale","Expenses","Cash deposited in bank","Cash left with me"]];
+        records.forEach((record, i) => {
+          const excelRow = i + 2;
+          const c = calc(record);
+          daily.push([record.date, number(record.sale), number(record.pp),
+            { f: "B"+excelRow+"-C"+excelRow }, c.exp,
+            number(record.dep), { f: "D"+excelRow+"-E"+excelRow+"-F"+excelRow }]);
+        });
+        const totalRow = daily.length + 1;
+        daily.push(["TOTAL",
+          { f: "SUM(B2:B"+daily.length+")" }, { f: "SUM(C2:C"+daily.length+")" },
+          { f: "SUM(D2:D"+daily.length+")" }, { f: "SUM(E2:E"+daily.length+")" },
+          { f: "SUM(F2:F"+daily.length+")" }, { f: "SUM(G2:G"+daily.length+")" }]);
+        const expenses = [["Date","Expense","Amount"]];
+        records.forEach(record => (record.exp || []).forEach(item => expenses.push([record.date, item.n || "", number(item.a)])));
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(daily), "Daily accounts");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(expenses), "Expenses");
+        XLSX.writeFile(wb, "wine-shop-accounts-" + selectedMonth + ".xlsx");
+      });
+
+      $("photoInput").addEventListener("change", event => {
+        const file = event.target.files[0];
+        if (!file) return;
+        $("photoPreview").src = URL.createObjectURL(file);
+        $("photoPreview").hidden = false;
+        $("photoStatus").textContent = "";
+        $("photoTableWrap").hidden = true; $("downloadPhoto").hidden = true;
+      });
+      $("convertPhoto").addEventListener("click", async () => {
+        const file = $("photoInput").files[0];
+        if (!file) { $("photoStatus").textContent = "Choose a photo first"; return; }
+        if (!window.claude?.use) { $("photoStatus").textContent = "Photo reading is not available in this view"; return; }
+        $("convertPhoto").disabled = true;
+        $("photoStatus").textContent = "Reading photo...";
+        try {
+          const sample = await claude.use("sample");
+          const result = await sample.read(file, "Return only JSON with headers (a text list) and rows (a list of lists). Keep original row and column order. Write numbers plainly without currency signs or commas. Use an empty string for empty cells and ? for unreadable text.");
+          const parsed = typeof result === "string" ? JSON.parse(result) : result;
+          if (!Array.isArray(parsed?.headers) || !Array.isArray(parsed?.rows) || (!parsed.headers.length && !parsed.rows.length)) {
+            $("photoStatus").textContent = "No table found. Try a clearer, straight-on picture.";
+            return;
+          }
+          showPhotoTable(parsed.headers, parsed.rows);
+          $("photoStatus").textContent = "Review and edit the table before download.";
+        } catch (error) {
+          const text = String(error?.message || error);
+          if (/permission/i.test(text)) $("photoStatus").textContent = "Please allow access to the photo.";
+          else if (/rate|limit|too many/i.test(text)) $("photoStatus").textContent = "Too many requests. Wait a minute and try again.";
+          else $("photoStatus").textContent = "Could not read this photo. Try a clearer, straight-on picture.";
+        } finally { $("convertPhoto").disabled = false; }
+      });
+      function showPhotoTable(headers, rows) {
+        const table = $("photoTable");
+        table.replaceChildren();
+        const head = document.createElement("thead"), headRow = document.createElement("tr");
+        headers.forEach(header => {
+          const th = document.createElement("th"), input = document.createElement("input");
+          input.value = String(header); th.appendChild(input); headRow.appendChild(th);
+        });
+        head.appendChild(headRow); table.appendChild(head);
+        const body = document.createElement("tbody");
+        rows.forEach(rowValues => {
+          const tr = document.createElement("tr");
+          headers.forEach((_, i) => {
+            const td = document.createElement("td"), input = document.createElement("input");
+            input.value = rowValues[i] == null ? "" : String(rowValues[i]); td.appendChild(input); tr.appendChild(td);
+          });
+          body.appendChild(tr);
+        });
+        table.appendChild(body);
+        $("photoTableWrap").hidden = false; $("downloadPhoto").hidden = false;
+      }
+      $("downloadPhoto").addEventListener("click", () => {
+        if (!ensureXlsx()) return;
+        const table = $("photoTable");
+        const aoa = [...table.rows].map(row => [...row.cells].map((cell, i) => {
+          const input = cell.querySelector("input");
+          const text = input ? input.value : cell.textContent;
+          if (/^[-+]?(?:\d+|\d*\.\d+)$/.test(text.trim())) return Number(text);
+          return text;
+        }));
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        aoa[0].forEach((_, i) => {
+          const max = Math.max(10, ...aoa.map(row => String(row[i] ?? "").length));
+          ws["!cols"] = ws["!cols"] || [];
+          ws["!cols"][i] = { wch: Math.min(40, max) };
+        });
+        XLSX.utils.book_append_sheet(wb, ws, "Photo data");
+        XLSX.writeFile(wb, "photo-table-" + today() + ".xlsx");
+      });
+
+      const savedSession = sessionStorage.getItem(SESSION_KEY);
+      if (savedSession) {
+        try {
+          currentUser = JSON.parse(savedSession);
+          startApp();
+        } catch { sessionStorage.removeItem(SESSION_KEY); }
+      }
+    })();
+  </script>
+</body>
+</html>
