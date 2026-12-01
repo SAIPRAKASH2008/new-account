@@ -288,7 +288,7 @@
     <div class="cash-card">
       <span>Cash remaining with me this month</span>
       <strong id="cashRemaining">₹0</strong>
-      <small>Cash sale − expenses − cash deposited</small>
+      <small>Cash sale + money added − expenses − cash deposited in bank</small>
     </div>
 
     <nav class="tabs" role="tablist">
@@ -306,6 +306,10 @@
       <div id="expenseRows"></div>
       <button class="secondary" id="addExpense" type="button">+ Add expense</button>
       <label style="margin-top:12px">Cash deposited in bank<input id="deposit" type="number" inputmode="decimal" min="0" step="0.01"></label>
+      <div class="grid2">
+        <label>Money added to main cash (not a bank deposit)<input id="cashAdded" type="number" inputmode="decimal" min="0" step="0.01"></label>
+        <label>Source of money added<input id="cashAddedSource" type="text" placeholder="e.g. owner, loan"></label>
+      </div>
       <div class="live" id="liveLine"></div>
       <div class="actions">
         <button class="primary" id="saveDay">Save day</button>
@@ -317,7 +321,7 @@
       <div class="cards" id="summaryCards"></div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Date</th><th>Sale</th><th>PhonePe</th><th>Expenses</th><th>Deposited</th><th>Cash left (carry included)</th></tr></thead>
+          <thead><tr><th>Date</th><th>Sale</th><th>PhonePe</th><th>Expenses</th><th>Added to cash</th><th>Money source</th><th>Deposited in bank</th><th>Cash left (carry included)</th></tr></thead>
           <tbody id="monthRows"></tbody>
         </table>
       </div>
@@ -527,21 +531,23 @@
           sale: number($("sale").value),
           pp: number($("phonepe").value),
           dep: number($("deposit").value),
+          added: number($("cashAdded").value),
+          addedSource: $("cashAddedSource").value.trim(),
           exp: expenses
         };
       }
       function calc(record) {
-        const sale = number(record.sale), pp = number(record.pp), dep = number(record.dep);
+        const sale = number(record.sale), pp = number(record.pp), dep = number(record.dep), added = number(record.added);
         const exp = (record.exp || []).reduce((sum, item) => sum + number(item.a), 0);
         const cashSale = sale - pp;
-        return { sale, pp, dep, exp, cashSale, cashLeft: cashSale - exp - dep };
+        return { sale, pp, dep, added, exp, cashSale, cashLeft: cashSale + added - exp - dep };
       }
       function live() {
         const c = calc(readForm());
         $("liveLine").classList.toggle("negative", c.cashLeft < 0);
-        $("liveLine").textContent = "Cash sale " + money(c.cashSale) + " · Expenses " + money(c.exp) + " · Cash left " + money(c.cashLeft);
+        $("liveLine").textContent = "Cash sale " + money(c.cashSale) + " · Added to cash " + money(c.added) + " · Expenses " + money(c.exp) + " · Bank deposit " + money(c.dep) + " · Cash left " + money(c.cashLeft);
       }
-      ["sale","phonepe","deposit","dayDate"].forEach(id => $(id).addEventListener("input", live));
+      ["sale","phonepe","deposit","cashAdded","dayDate"].forEach(id => $(id).addEventListener("input", live));
       $("expenseRows").addEventListener("input", live);
 
       function loadDay() {
@@ -550,6 +556,8 @@
         $("sale").value = record ? record.sale : "";
         $("phonepe").value = record ? record.pp : "";
         $("deposit").value = record ? record.dep : "";
+        $("cashAdded").value = record ? number(record.added) || "" : "";
+        $("cashAddedSource").value = record ? record.addedSource || "" : "";
         resetExpenseRows();
         if (record?.exp?.length) {
           $("expenseRows").replaceChildren();
@@ -585,7 +593,7 @@
         saveRecords();
         clearTimeout(deleteTimer);
         resetExpenseRows();
-        $("sale").value = $("phonepe").value = $("deposit").value = "";
+        $("sale").value = $("phonepe").value = $("deposit").value = $("cashAdded").value = $("cashAddedSource").value = "";
         $("deleteDay").hidden = true;
         render(); live();
         toast("Day deleted");
@@ -597,10 +605,10 @@
       function totals(records) {
         return records.reduce((t, record) => {
           const c = calc(record);
-          t.sale += c.sale; t.pp += c.pp; t.exp += c.exp; t.dep += c.dep;
+          t.sale += c.sale; t.pp += c.pp; t.exp += c.exp; t.dep += c.dep; t.added += c.added;
           t.cashSale += c.cashSale; t.cashLeft += c.cashLeft;
           return t;
-        }, { sale: 0, pp: 0, exp: 0, dep: 0, cashSale: 0, cashLeft: 0 });
+        }, { sale: 0, pp: 0, exp: 0, dep: 0, added: 0, cashSale: 0, cashLeft: 0 });
       }
       function openingCashBalance() {
         return Object.values(days).reduce((balance, record) => {
@@ -619,7 +627,7 @@
         $("cashRemaining").className = closing < 0 ? "negative-text" : "positive";
         const cards = [
           ["Opening cash", opening], ["Total sale", t.sale], ["PhonePe", t.pp], ["Cash sale", t.cashSale],
-          ["Expenses", t.exp], ["Deposited in bank", t.dep], ["Sale − expenses", t.sale - t.exp]
+          ["Expenses", t.exp], ["Added to main cash", t.added], ["Deposited in bank", t.dep], ["Sale − expenses", t.sale - t.exp]
         ];
         $("summaryCards").replaceChildren();
         cards.forEach(([label, value]) => {
@@ -631,17 +639,17 @@
         $("monthRows").replaceChildren();
         if (!records.length) {
           const row = document.createElement("tr");
-          const cell = document.createElement("td"); cell.colSpan = 6; cell.textContent = "No entries this month";
+          const cell = document.createElement("td"); cell.colSpan = 8; cell.textContent = "No entries this month";
           row.appendChild(cell); $("monthRows").appendChild(row);
         } else {
           let runningCash = opening;
           records.forEach(record => {
             const c = calc(record), row = document.createElement("tr"); row.className = "clickable";
             runningCash += c.cashLeft;
-            row.append(...[record.date, c.sale, c.pp, c.exp, c.dep, runningCash].map((value, i) => {
+            row.append(...[record.date, c.sale, c.pp, c.exp, c.added, record.addedSource || "", c.dep, runningCash].map((value, i) => {
               const cell = document.createElement("td");
-              cell.textContent = i === 0 ? value : money(value);
-              if (i === 5) cell.className = runningCash < 0 ? "negative-text" : "positive";
+              cell.textContent = i === 0 || i === 5 ? value : money(value);
+              if (i === 7) cell.className = runningCash < 0 ? "negative-text" : "positive";
               return cell;
             }));
             row.addEventListener("click", () => {
@@ -650,8 +658,8 @@
             $("monthRows").appendChild(row);
           });
           const totalRow = document.createElement("tr");
-          totalRow.append(...["TOTAL", t.sale, t.pp, t.exp, t.dep, closing].map((value, i) => {
-            const cell = document.createElement("td"); cell.textContent = i === 0 ? value : money(value); return cell;
+          totalRow.append(...["TOTAL", t.sale, t.pp, t.exp, t.added, "", t.dep, closing].map((value, i) => {
+            const cell = document.createElement("td"); cell.textContent = i === 0 || i === 5 ? value : money(value); return cell;
           }));
           $("monthRows").appendChild(totalRow);
         }
@@ -666,19 +674,19 @@
         const records = monthRecords();
         if (!records.length) { toast("No entries this month"); return; }
         const opening = openingCashBalance();
-        const daily = [["Date","Opening cash","Total sale","PhonePe","Cash sale","Expenses","Cash deposited in bank","Cash remaining with me"]];
+        const daily = [["Date","Opening cash","Total sale","PhonePe","Cash sale","Expenses","Money added to main cash","Source of money added","Cash deposited in bank","Cash remaining with me"]];
         records.forEach((record, i) => {
           const excelRow = i + 2;
           const c = calc(record);
           daily.push([record.date, i === 0 ? opening : 0, number(record.sale), number(record.pp),
-            { f: "C"+excelRow+"-D"+excelRow }, c.exp,
-            number(record.dep), { f: "B$2+SUM(E$2:E"+excelRow+")-SUM(F$2:F"+excelRow+")-SUM(G$2:G"+excelRow+")" }]);
+            { f: "C"+excelRow+"-D"+excelRow }, c.exp, number(record.added), record.addedSource || "",
+            number(record.dep), { f: "B$2+SUM(E$2:E"+excelRow+")-SUM(F$2:F"+excelRow+")+SUM(G$2:G"+excelRow+")-SUM(I$2:I"+excelRow+")" }]);
         });
         const totalRow = daily.length + 1;
         daily.push(["TOTAL",
           opening, { f: "SUM(C2:C"+daily.length+")" }, { f: "SUM(D2:D"+daily.length+")" },
           { f: "SUM(E2:E"+daily.length+")" }, { f: "SUM(F2:F"+daily.length+")" },
-          { f: "SUM(G2:G"+daily.length+")" }, opening + totals(records).cashLeft]);
+          { f: "SUM(G2:G"+daily.length+")" }, "", { f: "SUM(I2:I"+daily.length+")" }, opening + totals(records).cashLeft]);
         const expenses = [["Date","Expense","Amount"]];
         records.forEach(record => (record.exp || []).forEach(item => expenses.push([record.date, item.n || "", number(item.a)])));
         const wb = XLSX.utils.book_new();
